@@ -6,7 +6,7 @@ table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid #4a4256;paddi
 code{color:#a8d4ff}small{color:#a8a0b8}</style></head><body><main>
 <p><a href="play-dapp.html">← Back to the game</a></p>
 <h1>🤠 Sheriff Pixel — Terms of Use &amp; Official Rules</h1>
-<p><small>Version 2026-11-26 · Network: DogeOS Chikyu Testnet</small></p>
+<p><small>Version 2026-11-28 · Network: DogeOS Chikyu Testnet</small></p>
 <p class="warn"><b>TESTNET.</b> The pay-to-play mode currently runs on the DogeOS Chikyu Testnet (chain 6281971). Test DOGE has <b>no monetary value</b>, cannot be bought from us, and cannot be redeemed for anything. These terms describe how the game works today and how it is intended to work if it launches on DogeOS mainnet. Any mainnet launch will publish updated terms first.</p>
 <p>By paying an entry fee you agree to these Terms and Official Rules. If you do not agree, don't play the paid mode. The free version of the game needs no wallet and has no entry fee.</p>
 
@@ -17,16 +17,16 @@ code{color:#a8d4ff}small{color:#a8a0b8}</style></head><body><main>
 
 <h2 id="rules">2. Official Rules — how a paid run works</h2>
 <ol><li>Connect a wallet on DogeOS Chikyu Testnet and pick an <b>entry tier</b>. You pay the tier's entry fee to the SheriffArcade smart contract (<a href="https://blockscout.testnet.dogeos.com/address/0xf24E5251ad3DcB4bB66C1d669d9c6E5191CFE49a">0xf24E5251ad3DcB4bB66C1d669d9c6E5191CFE49a</a>). The fee you pay must equal the tier's fee exactly; the contract and the server both check it.</li>
-<li>Play one run of Pixel Gulch. To win you must reach the end of the level and <b>beat the High Noon boss</b> (best-of-3 quick-draw).</li>
-<li>If you win, our server checks the run and posts the result on-chain. The contract computes the reward. Nothing is paid until <b>you sign</b> <code>acceptReward</code> with the exact terms shown.</li>
+<li>Play one run of Pixel Gulch. To win you must reach the end of the level and <b>beat the High Noon boss</b> (best-of-3 quick-draw). <b>Duel timing is fixed, not random:</b> the DRAW signal comes after 2.4 s, 3.2 s, 1.9 s, 2.8 s in rounds 1–4 (the sequence then repeats: 2.4, 3.2, 1.9, 2.8, 3.6, 2.1, 3, 2.5 s). It is the same for every player and every run. Decoy messages during the wait are cosmetic; pressing before DRAW loses the round.</li>
+<li>If you win, our server checks the result against the game's limits (time, orbs, hits) and posts it on-chain. The contract computes the reward. Nothing is paid until <b>you sign</b> <code>acceptReward</code> with the exact terms shown.</li>
 <li>If you die, quit, restart, leave the page or run out of time, the run fails. <b>Your entry fee stays in the prize pool. There are no refunds on failed runs.</b> You sign <code>acknowledgeForfeit</code> to confirm; unsigned unfinished runs forfeit automatically after 30 minutes.</li>
 <li>One unsigned run per wallet: you can't start a new paid game until your last result is signed.</li></ol>
 
 <h2 id="tiers">3. Entry tiers</h2>
-<table><tr><th>Tier</th><th>Entry</th><th>Reward multiplier</th><th>Difficulty</th><th>Max win after fee</th></tr>
-<tr><td>Deputy</td><td>1 test DOGE</td><td>×1</td><td>bandits 1× speed, quick-draw window 100%</td><td>1.98 test DOGE</td></tr>
-<tr><td>Sheriff</td><td>2 test DOGE</td><td>×2</td><td>bandits 1.25× speed, quick-draw window 88%</td><td>3.96 test DOGE</td></tr>
-<tr><td>Marshal</td><td>5 test DOGE</td><td>×5</td><td>bandits 1.5× speed, quick-draw window 76%</td><td>9.9 test DOGE</td></tr>
+<table><tr><th>Tier</th><th>Entry</th><th>Reward multiplier</th><th>Difficulty</th><th>A win pays (after fee)</th></tr>
+<tr><td>Deputy</td><td>1 test DOGE</td><td>×1</td><td>bandits 1× speed, quick-draw window 100%</td><td>0.495–1.98 test DOGE</td></tr>
+<tr><td>Sheriff</td><td>2 test DOGE</td><td>×2</td><td>bandits 1.25× speed, quick-draw window 88%</td><td>0.99–3.96 test DOGE</td></tr>
+<tr><td>Marshal</td><td>5 test DOGE</td><td>×5</td><td>bandits 1.5× speed, quick-draw window 76%</td><td>2.475–9.9 test DOGE</td></tr>
 </table>
 <p>A higher tier is a faster, harder game (faster and more aggressive bandits, a shorter reaction window in the boss duel, more fake-outs) and multiplies the reward by the tier multiplier. The operator may cap the highest tier offered, and a tier can be unavailable when the prize pool or the daily prize budget can't cover its maximum payout.</p>
 
@@ -36,10 +36,11 @@ code{color:#a8d4ff}small{color:#a8a0b8}</style></head><body><main>
 Time bonus: 0.6 if you finish within 2:00, fading evenly to 0 at 5:00.</p>
 <p><code>winnings = formula × tier multiplier</code><br><code>house fee = 1% of winnings</code><br><code>you receive = winnings − house fee</code></p>
 <p>Example (Sheriff tier ×2): 20 orbs, 3:00, 1 hit → formula 1.3 → winnings 2.6 → fee 0.026 → you receive 2.574 test DOGE.</p>
+<p><b>A low-scoring win can pay back less than your entry.</b> Example (Deputy, entry 1 test DOGE): 0 orbs, 5:00 or slower, 1 hit → formula 0.5 (the minimum) → you receive 0.495 test DOGE. Each tier's full range is in the table above.</p>
 <p>The <b>1% fee on winnings</b> is taken only from a win. A failed run costs only its entry fee. The fee is sent to the operator's fee address. Results the server can't verify (impossible times, orb or hit counts) earn nothing; all limits are also enforced by the contract.</p>
 
 <h2 id="odds">5. Odds and risk</h2>
-<p>This is a <b>game of skill</b>, not a lottery or a game of chance: there are no fixed odds, and whether you win depends on how you play. You can lose your <b>whole entry fee</b> on any run. Higher tiers are harder, so you are more likely to lose. Testnet history before tiers: 4 of 23 paid runs beat the boss (mostly our own test runs). Rewards depend on the prize pool having funds; the contract reserves the maximum payout of every open run, so a win that was posted can always be paid.</p>
+<p>This is designed as a <b>game of skill</b>: no random prize draws, the reward formula is fixed and public, and the boss duel uses the same fixed timing for everyone. Your result depends on how you play; your device, screen and connection can also affect reaction-based play. There are no fixed odds. You can lose your <b>whole entry fee</b> on any run, and a low-scoring win can pay back less than you paid. Higher tiers are harder, so you are more likely to lose. Rewards depend on the prize pool having funds; the contract reserves the maximum payout of every open run, so a win that was posted can always be paid.</p>
 
 <h2 id="responsible">6. Responsible play</h2>
 <ul><li>Only play with what you can afford to lose. Never chase losses.</li>
