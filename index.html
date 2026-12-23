@@ -750,7 +750,10 @@ window.SheriffGame = Object.freeze({ get state() { return state; }, startGame() 
 <style>
 #spFbBtn{position:fixed;z-index:27;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));font:bold 11px "Courier New",monospace;background:rgba(27,20,36,.78);color:#ffe29a;border:2px solid #5a5068;border-radius:999px;padding:4px 9px;cursor:pointer;opacity:.8}
 #spFbBtn:hover,#spFbBtn:focus-visible{opacity:1;border-color:#ffd23f;outline:none}
-#touch.on ~ #spFbBtn{bottom:auto;top:max(8px,env(safe-area-inset-top))}
+#touch.on ~ #spFbBtn{bottom:auto;top:max(8px,env(safe-area-inset-top));right:auto;left:max(8px,env(safe-area-inset-left))}
+body:has(#tnet) #touch.on ~ #spFbBtn{left:auto;right:max(8px,env(safe-area-inset-right));top:40px}
+body:has(#tnet) #touch.on ~ #dw.mini ~ #spFbBtn{top:auto;bottom:max(8px,env(safe-area-inset-bottom))}
+@media (max-width:640px){body:has(#dw:not(.off):not(.mini)) #spFbBtn{display:none}}
 #dw.mini ~ #spFbBtn{top:max(56px,env(safe-area-inset-top));bottom:auto}
 #dwc #dwfoot button.spFbLink{background:none;border:0;color:#ffe29a;text-decoration:underline;padding:0;margin:0;font:12px "Courier New",monospace;cursor:pointer}
 #spFbBack{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(13,8,22,.62);padding:12px;box-sizing:border-box;touch-action:auto}
@@ -917,7 +920,7 @@ window.SheriffGame = Object.freeze({ get state() { return state; }, startGame() 
     var b = document.createElement('button'); b.type = 'button'; b.id = 'dwfbreport'; b.className = 'spFbLink'; b.textContent = '🐛 Report Bug / Feedback';
     b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); open(); });
     var free = small.querySelector('a[href="https://reics550.github.io/sheriff-pixel/"]');
-    if (free) { small.insertBefore(document.createTextNode(' · '), free); small.insertBefore(b, free); }
+    if (free) { small.insertBefore(b, free); small.insertBefore(document.createTextNode(' · '), free); }
     else { small.appendChild(document.createTextNode(' · ')); small.appendChild(b); }
   }
   ensureFootLink();
