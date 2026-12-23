@@ -140,7 +140,11 @@ plCss.textContent = '.sppl{font:bold 12px "Courier New",monospace;color:#fff;bac
   + '#spPop{position:fixed;z-index:23;left:50%;transform:translateX(-50%);bottom:40px;width:200px;display:none}'
   + '#dwc .sppl button{display:block;width:100%;box-sizing:border-box;font:bold 12px "Courier New",monospace;text-align:left;background:#2a1a22;color:#fff;border:2px solid #5a5068;border-radius:6px;padding:5px 6px;margin:3px 0}'+ '#dwc .sppl button.on{border-color:#ffd23f;background:#3a2a4a;color:#ffe29a}'+ '#dwc .sppl button.spmute{text-align:center;font-size:11px;background:#ff7fae;color:#1b1424;border-color:#fff;margin-top:5px}'+ '#dwc .sppl h3{font-size:12px}'
   + '@media (max-width:560px){#spPlaylist{width:160px;font-size:11px;top:auto;bottom:max(8px,env(safe-area-inset-bottom));transform:none}#spPlaylist button{font-size:11px}#spSlot{flex:1 1 100%}}'
-  + '@media (max-height:420px){#spPlaylist{top:auto;bottom:6px;transform:none;width:170px}}';
+  + '@media (max-height:420px){#spPlaylist{top:auto;bottom:6px;transform:none;width:170px}}'
+  // phones / touch: the title / end-screen soundtrack menu sat in the bottom-right over the HAT / JUMP buttons;
+  // move it into the empty band above the game (portrait) or the top-left under the bug / settings buttons (landscape).
+  + '#touch.on ~ #spPlaylist{right:auto;left:50%;top:46px;bottom:auto;transform:translateX(-50%);width:230px}'
+  + '@media (orientation:landscape) and (max-height:500px){#touch.on ~ #spPlaylist{left:max(8px,env(safe-area-inset-left));top:44px;transform:none;width:180px}}';
 document.head.appendChild(plCss);
 const mk = (tag, id, cls) => { const e = document.createElement(tag); if (id) e.id = id; if (cls) e.className = cls; return e; };
 const plMenu = mk('div', 'spPlaylist', 'sppl'), plPop = mk('div', 'spPop', 'sppl'), plHud = mk('button', 'spHud');
@@ -171,7 +175,10 @@ addEventListener('pointerdown', e => { if (popOpen && !plPop.contains(e.target) 
 const isDappPage = () => !!document.getElementById('dw');
 function layoutPlaylistUI() {
   const playing = (state === 'play' || state === 'showdown');
-  plHud.style.display = playing ? 'block' : 'none';
+  // phones / touch screens: no floating track bar at the bottom (it sat between the thumb buttons);
+  // the soundtrack is switched from the Settings menu instead. Desktop keeps the bottom-center switcher.
+  const touchUI = !!(document.getElementById('touch') && document.getElementById('touch').classList.contains('on'));
+  plHud.style.display = playing && !touchUI ? 'block' : 'none';
   if (!playing) popOpen = false;
   plPop.style.display = playing && popOpen ? 'block' : 'none';
   if (isDappPage()) {
@@ -926,6 +933,221 @@ body:has(#tnet) #touch.on ~ #dw.mini ~ #spFbBtn{top:auto;bottom:max(8px,env(safe
   ensureFootLink();
   if (window.MutationObserver) new MutationObserver(ensureFootLink).observe(document.body, { childList: true, subtree: true });
   window.SheriffFeedback = { open: open, close: close, reset: reset, isOpen: isOpen };
+})();
+</script>
+<!-- Sheriff Pixel: Settings (SP settings widget). Sideways movement on phones (Buttons / Joystick) + soundtrack picker. Preferences are saved on this device only. -->
+<style>
+#spSetBtn{position:fixed;z-index:27;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));width:40px;height:34px;font:bold 18px "Courier New",monospace;line-height:1;background:rgba(27,20,36,.82);color:#ffe29a;border:2px solid #5a5068;border-radius:10px;padding:0;cursor:pointer;opacity:.85;touch-action:manipulation}
+#spSetBtn:hover,#spSetBtn:focus-visible{opacity:1;border-color:#ffd23f;outline:none}
+/* phones / touch: keep ⚙ and 🐛 together in a top corner, far from the bottom thumb controls */
+#touch.on ~ #spSetBtn{bottom:auto;top:max(8px,env(safe-area-inset-top));left:calc(max(8px,env(safe-area-inset-left)) + 189px);width:38px;height:27px;font-size:16px}
+body:has(#tnet) #touch.on ~ #spSetBtn{left:auto;right:calc(max(8px,env(safe-area-inset-right)) + 189px);top:40px}
+body:has(#dw:not(.off):not(.mini)) #spSetBtn{display:none} /* full lobby: use the "⚙ Settings" footer link instead */
+#dw.mini ~ #spSetBtn{bottom:auto;top:max(56px,env(safe-area-inset-top))}
+/* pay-to-play phones: the in-run status card (entry / Quit run) sits at the top right, so 🐛 + ⚙ move off it:
+   portrait: just below the card, right side of the empty band above the game; landscape: top-left, right of the pause button */
+@media (orientation:portrait){body:has(#tnet) #touch.on ~ #spFbBtn{top:146px!important;bottom:auto!important;left:auto!important;right:max(8px,env(safe-area-inset-right))!important}
+body:has(#tnet) #touch.on ~ #spSetBtn{top:145px;bottom:auto;left:auto;right:calc(max(8px,env(safe-area-inset-right)) + 189px)}}
+@media (orientation:landscape) and (max-height:500px){body:has(#tnet) #touch.on ~ #spFbBtn{top:40px!important;bottom:auto!important;right:auto!important;left:calc(max(10px,env(safe-area-inset-left)) + 56px)!important}
+body:has(#tnet) #touch.on ~ #spSetBtn{top:73px;bottom:auto;right:auto;left:calc(max(10px,env(safe-area-inset-left)) + 56px)}} /* under the bug button: narrow landscape phones leave no room beside it */
+#spSetBack{position:fixed;inset:0;z-index:71;display:none;align-items:center;justify-content:center;background:rgba(13,8,22,.62);padding:10px;box-sizing:border-box;touch-action:auto}
+#spSetBack.on{display:flex}
+#spSetBox{width:min(420px,96vw);max-height:94vh;overflow:auto;box-sizing:border-box;background:rgba(27,20,36,.98);border:3px solid #ffd23f;border-radius:12px;padding:12px 16px 14px;font:14px "Courier New",monospace;color:#fff;text-align:left;box-shadow:0 0 0 2px #1b1424,6px 6px 0 #0008}
+#spSetBox h2{margin:0 0 4px;color:#ffe29a;font-size:18px;text-align:center;text-shadow:2px 2px 0 #7d1f30}
+#spSetBox .spSetLbl{display:block;margin:10px 0 4px;color:#ff9ec7;font-weight:bold;font-size:12px;letter-spacing:1px}
+#spSetMove,#spSetTracks{display:flex;gap:8px;flex-wrap:wrap}
+#spSetBox .spSetOpt{flex:1 1 150px;font:bold 13px "Courier New",monospace;text-align:left;background:#2a1a22;color:#fff;border:2px solid #5a5068;border-radius:8px;padding:9px 10px;cursor:pointer;touch-action:manipulation}
+#spSetTracks .spSetOpt{flex:1 1 100%}
+#spSetBox .spSetOpt.on{border-color:#ffd23f;background:#3a2a4a;color:#ffe29a;box-shadow:0 0 0 1px #ffd23f inset}
+#spSetBox .spSetOpt:focus-visible,#spSetBox button:focus-visible{outline:2px solid #ff7fae;outline-offset:2px}
+#spSetHint{font-size:11px;color:#a8d4ff;margin-top:5px;line-height:1.4}
+#spSetMute{display:block;width:100%;box-sizing:border-box;margin-top:6px;font:bold 12px "Courier New",monospace;text-align:center;background:#ff7fae;color:#1b1424;border:2px solid #fff;border-radius:6px;padding:6px;cursor:pointer;touch-action:manipulation}
+#spSetPaused{display:none;text-align:center;font-size:11px;color:#7dff9a;margin-top:2px}
+#spSetBack.wasplaying #spSetPaused{display:block}
+#spSetActions{display:flex;gap:8px;justify-content:center;margin-top:12px}
+#spSetDone{font:bold 14px "Courier New",monospace;border:2px solid #fff;border-radius:8px;padding:7px 18px;cursor:pointer;background:#ff7fae;color:#1b1424;touch-action:manipulation}
+#dwc #dwfoot button.spSetLink{background:none;border:0;color:#ffe29a;text-decoration:underline;padding:0;margin:0;font:12px "Courier New",monospace;cursor:pointer}
+@media (max-height:460px){#spSetBox{padding:8px 12px 10px}#spSetBox h2{font-size:16px}#spSetBox .spSetLbl{margin:5px 0 3px}#spSetBox .spSetOpt{padding:6px 8px}#spSetHint{margin-top:3px;line-height:1.3}#spSetMute{margin-top:4px;padding:4px}#spSetActions{margin-top:7px}#spSetDone{padding:5px 16px}}
+/* virtual thumb joystick (bottom-left touch zone, Joystick mode only) */
+#spJoy{position:absolute;display:none;left:max(10px,env(safe-area-inset-left));bottom:12px;width:136px;height:136px;border-radius:50%;pointer-events:auto;touch-action:none;background:radial-gradient(circle,rgba(255,255,255,.10) 0 60%,rgba(255,255,255,.16) 61% 100%);border:3px solid rgba(255,255,255,.5);box-sizing:border-box}
+#touch.on.joy #spJoy{display:block}
+#touch.on.joy #bl,#touch.on.joy #br{display:none}
+#spJoy .spJoyArrow{position:absolute;top:50%;transform:translateY(-50%);font:bold 16px "Courier New",monospace;color:rgba(255,255,255,.55);pointer-events:none}
+#spJoy .spJoyArrow.l{left:7px}#spJoy .spJoyArrow.r{right:7px}
+#spJoyKnob{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:rgba(255,158,199,.55);border:3px solid rgba(255,255,255,.85);box-sizing:border-box;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+#spJoy.active #spJoyKnob{background:rgba(255,158,199,.8)}
+#spJoy.dir-left .spJoyArrow.l,#spJoy.dir-right .spJoyArrow.r{color:#ffe29a}
+@media (max-height:420px){#spJoy{width:124px;height:124px;bottom:10px}#spJoyKnob{width:56px;height:56px;margin:-28px 0 0 -28px}}
+</style>
+<button type="button" id="spSetBtn" title="Settings: movement controls &amp; soundtrack" aria-haspopup="dialog" aria-label="Settings">⚙</button>
+<div id="spSetBack" role="dialog" aria-modal="true" aria-labelledby="spSetTitle">
+ <div id="spSetBox">
+  <h2 id="spSetTitle">⚙ SETTINGS</h2>
+  <div id="spSetPaused">⏸ Game paused while Settings is open</div>
+  <span class="spSetLbl" id="spSetMoveLbl">🕹 SIDEWAYS MOVEMENT (PHONES)</span>
+  <div id="spSetMove" role="radiogroup" aria-labelledby="spSetMoveLbl">
+   <button type="button" class="spSetOpt" data-move="buttons" role="radio" aria-checked="true">◀ ▶ Buttons</button>
+   <button type="button" class="spSetOpt" data-move="joystick" role="radio" aria-checked="false">🕹 Joystick</button>
+  </div>
+  <div id="spSetHint">Buttons: ◀ ▶ touch buttons. Joystick: slide your left thumb on the round pad to move left or right. You can hold it while tapping JUMP, FLASH or HAT with your other thumb.</div>
+  <span class="spSetLbl" id="spSetTrkLbl">♪ SOUNDTRACK</span>
+  <div id="spSetTracks" role="radiogroup" aria-labelledby="spSetTrkLbl"></div>
+  <button type="button" id="spSetMute">♪ SOUND: ON</button>
+  <div id="spSetActions"><button type="button" id="spSetDone">✔ Done</button></div>
+ </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var MOVE_KEY = 'sheriff_move_mode';
+  var back = $('spSetBack'), btn = $('spSetBtn'), touch = $('touch'), pauseEl = $('pause');
+  var pausedByUs = false, lastFocus = null;
+
+  // ---------- movement mode ----------
+  var mode = 'buttons';
+  try { if (localStorage.getItem(MOVE_KEY) === 'joystick') mode = 'joystick'; } catch (e) {}
+  var joy = document.createElement('div'); joy.id = 'spJoy';
+  joy.innerHTML = '<span class="spJoyArrow l">◀</span><span class="spJoyArrow r">▶</span><div id="spJoyKnob"></div>';
+  joy.setAttribute('aria-hidden', 'true');
+  if (touch) touch.appendChild(joy);
+  var knob = $('spJoyKnob');
+
+  function key(code, down) { window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code: code, bubbles: true, cancelable: true })); }
+  var joyDir = 0, joyPtr = null, joyStartX = 0;
+  function setDir(d) {
+    if (d === joyDir) return;
+    if (joyDir < 0) key('ArrowLeft', false);
+    if (joyDir > 0) key('ArrowRight', false);
+    joyDir = d;
+    if (d < 0) key('ArrowLeft', true);
+    if (d > 0) key('ArrowRight', true);
+    joy.classList.toggle('dir-left', d < 0); joy.classList.toggle('dir-right', d > 0);
+  }
+  function knobAt(dx) { knob.style.transform = 'translate(' + dx + 'px,0)'; }
+  function joyRelease(e) {
+    if (joyPtr === null || (e && e.pointerId !== joyPtr)) return;
+    var id = joyPtr; joyPtr = null;
+    try { if (joy.hasPointerCapture && joy.hasPointerCapture(id)) joy.releasePointerCapture(id); } catch (x) {}
+    setDir(0); knobAt(0); joy.classList.remove('active');
+  }
+  function joyMove(e) {
+    if (e.pointerId !== joyPtr) return;
+    var R = joy.clientWidth / 2, max = R - knob.offsetWidth / 2 + 6;
+    var dx = e.clientX - joyStartX;
+    dx = Math.max(-max, Math.min(max, dx));
+    knobAt(dx);
+    var dz = Math.max(10, R * 0.2); // comfortable deadzone around the center
+    setDir(dx <= -dz ? -1 : dx >= dz ? 1 : 0);
+  }
+  joy.addEventListener('pointerdown', function (e) {
+    e.preventDefault(); e.stopPropagation();
+    if (joyPtr !== null) return; // one thumb drives the stick; other fingers use the action buttons
+    joyPtr = e.pointerId;
+    var r = joy.getBoundingClientRect(); joyStartX = r.left + r.width / 2;
+    try { joy.setPointerCapture(e.pointerId); } catch (x) {}
+    joy.classList.add('active');
+    joyMove(e);
+  });
+  joy.addEventListener('pointermove', function (e) { if (e.pointerId === joyPtr) { e.preventDefault(); joyMove(e); } });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) { joy.addEventListener(ev, joyRelease); });
+  joy.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  window.addEventListener('pointerup', joyRelease, true); window.addEventListener('pointercancel', joyRelease, true);
+  window.addEventListener('blur', function () { joyRelease(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) joyRelease(); });
+
+  function applyMode() {
+    if (touch) touch.classList.toggle('joy', mode === 'joystick');
+    if (mode !== 'joystick') joyRelease();
+    Array.prototype.forEach.call($('spSetMove').children, function (b) { var on = b.dataset.move === mode; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
+  }
+  function setMode(m) {
+    mode = m === 'joystick' ? 'joystick' : 'buttons';
+    try { localStorage.setItem(MOVE_KEY, mode); } catch (e) {}
+    applyMode();
+  }
+  applyMode();
+  $('spSetMove').addEventListener('click', function (e) { var b = e.target.closest('button[data-move]'); if (b) setMode(b.dataset.move); });
+
+  // ---------- soundtrack ----------
+  function renderTracks() {
+    var M = window.SheriffMusic, box = $('spSetTracks'); if (!M || !box) return;
+    var cur = M.current && M.current.id;
+    box.innerHTML = M.tracks.map(function (t) {
+      var on = t.id === cur;
+      return '<button type="button" class="spSetOpt' + (on ? ' on' : '') + '" data-track="' + t.id + '" role="radio" aria-checked="' + on + '"><span style="color:' + (on ? '#ffd23f' : '#ff9ec7') + '">' + (on ? '♪ ' : '&nbsp;&nbsp; ') + '#' + t.num + '</span> ' + t.name + (on ? '<span style="float:right;color:#7dff9a;font-size:10px">PLAYING</span>' : '') + '</button>';
+    }).join('');
+    var mb = $('mute'); $('spSetMute').textContent = mb ? mb.textContent : '♪ SOUND';
+  }
+  $('spSetTracks').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-track]'); if (!b || !window.SheriffMusic) return;
+    window.SheriffMusic.select(b.dataset.track); renderTracks();
+  });
+  $('spSetMute').addEventListener('click', function () { var mb = $('mute'); if (mb) mb.click(); renderTracks(); });
+
+  // ---------- open / close (auto-pause like the bug report popup) ----------
+  function isOpen() { return back.classList.contains('on'); }
+  function open() {
+    if (isOpen()) return;
+    if (window.SheriffFeedback && window.SheriffFeedback.isOpen && window.SheriffFeedback.isOpen()) return;
+    lastFocus = document.activeElement;
+    joyRelease();
+    var st = window.SheriffGame && window.SheriffGame.state;
+    pausedByUs = false;
+    var playing = (st === 'play' || st === 'showdown');
+    if (playing && pauseEl && !pauseEl.classList.contains('on')) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP', bubbles: true }));
+      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyP', bubbles: true }));
+      pausedByUs = true;
+    }
+    back.classList.toggle('wasplaying', playing);
+    renderTracks(); applyMode();
+    back.classList.add('on');
+    setTimeout(function () { try { $('spSetDone').focus({ preventScroll: true }); } catch (e) {} }, 30);
+  }
+  function close() {
+    if (!isOpen()) return;
+    back.classList.remove('on');
+    if (pausedByUs && pauseEl && pauseEl.classList.contains('on')) { var rb = $('resume'); if (rb) rb.click(); }
+    pausedByUs = false;
+    if (lastFocus && lastFocus.focus && lastFocus !== document.body && lastFocus !== btn) { try { lastFocus.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  btn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); open(); });
+  $('spSetDone').addEventListener('click', close);
+  back.addEventListener('click', function (e) { if (e.target === back) close(); });
+  // Keep keys / taps inside Settings from reaching the game controls.
+  ['keydown', 'keyup', 'keypress'].forEach(function (ev) {
+    back.addEventListener(ev, function (e) {
+      if (ev === 'keydown' && (e.key === 'Tab')) return; // allow moving between settings controls
+      e.stopPropagation();
+      if (ev === 'keydown' && e.key === 'Escape') { e.preventDefault(); close(); }
+    });
+  });
+  ['keydown', 'keyup', 'keypress'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) {
+      if (!isOpen() || back.contains(e.target)) return;
+      e.stopPropagation();
+      if (ev === 'keydown' && e.key === 'Escape') { e.preventDefault(); close(); }
+    }, true);
+  });
+  ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown'].forEach(function (ev) {
+    back.addEventListener(ev, function (e) { e.stopPropagation(); });
+    btn.addEventListener(ev, function (e) { e.stopPropagation(); });
+  });
+
+  // Pay-to-play lobby footer link (the ⚙ corner button is hidden while the full lobby covers the screen on phones).
+  function ensureFootLink() {
+    var foot = $('dwfoot'); if (!foot || $('dwsettings')) return;
+    var small = foot.querySelector('small') || foot;
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'dwsettings'; b.className = 'spSetLink'; b.textContent = '⚙ Settings';
+    b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); open(); });
+    var fb = $('dwfbreport');
+    if (fb) { small.insertBefore(b, fb); small.insertBefore(document.createTextNode(' · '), fb); }
+    else { small.appendChild(document.createTextNode(' · ')); small.appendChild(b); }
+  }
+  ensureFootLink();
+  if (window.MutationObserver) new MutationObserver(ensureFootLink).observe(document.body, { childList: true, subtree: true });
+  window.SheriffSettings = { open: open, close: close, isOpen: isOpen, get moveMode() { return mode; }, setMoveMode: setMode };
 })();
 </script>
 </body></html>
