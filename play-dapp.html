@@ -137,7 +137,7 @@ html,body{margin:0;height:100%;background:#1b1424;overflow:hidden;touch-action:n
 + '#dwc .tabs button{background:#2a1a22;color:#fff;border-color:#5a5068}#dwc .tabs button.sel{background:#ffd23f;color:#1b1424}'
 + '#dwc table.lb{margin:4px auto;border-collapse:collapse;font-size:12px;width:100%}#dwc table.lb td,#dwc table.lb th{padding:1px 5px;text-align:left;border-bottom:1px solid #3a3246}#dwc table.lb tr.pod td{color:#ffe29a}#dwc table.lb tr.me td{background:#3a2a4a;font-weight:bold}'
 + '#dwc .pot{border:1px solid #5a5068;border-radius:8px;padding:6px;margin:6px 0}#dwc .claim{background:#1f4d2e;border:2px solid #7dff9a;border-radius:8px;padding:6px;margin:6px 0}'
-+ '#dwc label{display:block;text-align:left;margin:4px 0}#touch #bp{top:34px;left:max(10px,env(safe-area-inset-left));right:auto}';
++ '#dwc label{display:block;text-align:left;margin:4px 0}#touch #bp{top:34px;left:max(10px,env(safe-area-inset-left));right:auto}'+ '#dwafterbar{display:none;text-align:right;margin:-4px 0 2px}#dw.after-run #dwafterbar{display:block}#dwc #dwafterbar button{font-size:12px;padding:3px 9px;margin:0;background:#2a1a22;color:#ffe29a;border-color:#5a5068}'+ '#dwshowpanel{display:none;position:fixed;left:12px;bottom:12px;z-index:26;font:bold 13px "Courier New",monospace;background:#ff7fae;color:#1b1424;border:2px solid #fff;border-radius:999px;padding:7px 14px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.5)}'+ '#dw.after-run.panel-hidden #dwshowpanel{display:block}'+ '@media (min-width:900px){#dw.after-run{justify-content:flex-start;align-items:center;padding:26px 0 12px 16px;box-sizing:border-box;background:rgba(16,10,28,.22)}'+ '#dw.after-run #dwc,#dw.after-run #dwc:has(#spSlot){max-width:min(480px,46vw);max-height:calc(100vh - 44px);box-shadow:0 6px 24px rgba(0,0,0,.55)}'+ '#dw.after-run.panel-hidden{background:none;pointer-events:none}#dw.after-run.panel-hidden #dwc{display:none}#dw.after-run.panel-hidden #dwshowpanel{pointer-events:auto}}';
   document.head.appendChild(css);
 
   // --- wallet discovery / DogeOS sign-in ---
@@ -193,7 +193,7 @@ html,body{margin:0;height:100%;background:#1b1424;overflow:hidden;touch-action:n
     + '<div id="dwacct"></div><div id="dwclaim"></div><div id="dwbtns">' + CONNECT_BTNS + '</div><div id="dwmsg"></div><div id="dwpots"></div>'
     + '<div class="big"><small>⚠ <b>Risk:</b> skill tournament, not a lottery: no random prize draws, and the boss duel uses the same fixed timing for everyone. Your entry fee goes into the pot; only the top scores of a round win a share. Only play with what you can afford to lose.<br>'
     + 'No test DOGE? <a href="' + FAUCET + '" target="_blank" rel="noopener">Get some from the faucet</a> · <a id="dwcontract" target="_blank" rel="noopener" href="' + EXPLORER + '/address/' + CONTRACT + '">tournament contract</a></small></div>'
-    + '<div id="dwfoot"><small><a href="terms.html" target="_blank" rel="noopener">Terms &amp; Official Rules</a> · <a href="terms.html#privacy" target="_blank" rel="noopener">Privacy</a> · <a href="terms.html#responsible" target="_blank" rel="noopener">Responsible play</a> · <button id="dwlimit" class="lnk">Set my daily limit</button> · <a href="https://reics550.github.io/sheriff-pixel/">Free game</a></small></div></div>';
+    + '<div id="dwfoot"><small><a href="terms.html" target="_blank" rel="noopener">Terms &amp; Official Rules</a> · <a href="terms.html#privacy" target="_blank" rel="noopener">Privacy</a> · <a href="terms.html#responsible" target="_blank" rel="noopener">Responsible play</a> · <button id="dwlimit" class="lnk">Set my daily limit</button> · <a href="https://reics550.github.io/sheriff-pixel/">Free game</a></small></div></div><button id="dwshowpanel" type="button">🏆 Show score &amp; lobby</button>';
   const banner = document.createElement('div'); banner.id = 'tnet';
   banner.innerHTML = '⚠ TESTNET — DogeOS Chikyu (chain 6281971) · test DOGE has no value · <a href="' + FAUCET + '" target="_blank" rel="noopener">faucet</a>';
   document.addEventListener('DOMContentLoaded', () => { document.body.appendChild(banner); document.body.appendChild(ui); inAppBanner(); render(); loadT(); });
@@ -275,7 +275,7 @@ html,body{margin:0;height:100%;background:#1b1424;overflow:hidden;touch-action:n
       + 'Pot: <b>' + dg(p.potDoge) + '</b> ' + COIN + ' · players: <b>' + p.uniquePlayers + '</b> · entries: ' + p.totalEntries + ' · ends in <b>' + cd(p.roundEnd) + '</b><br>'
       + '<small>Split: ' + esc(p.split) + (p.paused ? ' · <b style="color:#ff9e9e">entries paused</b>' : '') + '</small>'
       + (account && p.me ? '<br>Your best: <b>' + (p.me.bestScore == null ? '—' : p.me.bestScore.toLocaleString()) + '</b> · your rank: <b>' + (p.me.rank == null ? '—' : '#' + p.me.rank) + '</b> · your entries: ' + p.me.entries : '')
-      + '<br><b>Top 10</b> <small>(top 3 win)</small>' + lbTable(p) + '</div>';
+      + '<br><b>Top 10</b> <small>(top 3 win)</small><br>' + lbTable(p) + '</div>';
     const rec = T.recent || [];
     h += '<div class="pot" id="dwrecent"><b>Last winners</b>' + (rec.length ? rec.map(r => '<br><small>' + esc(r.name || (r.potType ? 'Weekly Pot' : 'Daily Pot')) + ' round #' + r.roundId + ' · pot ' + dg(r.potDoge) + ': ' + ((r.winners || []).length ? r.winners.map(w => '#' + w.rank + ' ' + short(w.player) + ' (' + w.score.toLocaleString() + ' pts) → ' + dg(w.payoutDoge)).join(' · ') : 'no players') + (r.txHash ? ' · <a target="_blank" rel="noopener" href="' + EXPLORER + '/tx/' + r.txHash + '">tx</a>' : '') + '</small>').join('') : '<br><small>No finished rounds yet.</small>') + '</div>';
     el.innerHTML = h; tick();
@@ -300,7 +300,7 @@ html,body{margin:0;height:100%;background:#1b1424;overflow:hidden;touch-action:n
     const pot = POTS[potSel], d = DIFFS[diffSel], selfLim = ls.get(SELF_KEY);
     const pend = pendingFor();
     let h = '';
-    if (result) h += resultCard();
+    if (result) h += '<div class="dwafterbar" id="dwafterbar"><button id="dwhidepanel" type="button" title="Hide this panel to see the game screen">◀ Hide panel</button></div>' + resultCard();
     if (pend) h += '<div class="pot" id="dwpending">You have a paid entry (#' + esc(pend.entryId) + ', ' + esc(POTS[pend.potType].name) + ', ' + esc(DIFFS[pend.difficulty].name) + ') that hasn\'t been played/scored yet.<br><button id="dwresume">Play this entry</button></div>';
     h += '<div><b>1. Choose a pot</b><br>' + POTS.map(p => '<span class="opt' + (p.potType === potSel ? ' sel' : '') + '" data-pot="' + p.potType + '" id="dwpotpick' + p.potType + '"><b>' + p.name + '</b><br>' + p.fee + ' ' + COIN + ' per run<br><small>' + p.len + '</small></span>').join('') + '</div>';
     h += '<div class="spRow"><div class="spDiffCol"><b>2. Choose difficulty</b><br>' + DIFFS.map(x => '<span class="opt' + (x.difficulty === diffSel ? ' sel' : '') + '" data-diff="' + x.difficulty + '" id="dwdiff' + x.difficulty + '"><b>' + x.name + '</b><br>score ' + x.mult + '<br><small>' + x.label + '</small></span>').join('')
@@ -322,7 +322,13 @@ html,body{margin:0;height:100%;background:#1b1424;overflow:hidden;touch-action:n
   }
   const pendingFor = () => { const p = ls.get(PEND_KEY); return p && account && p.player.toLowerCase() === account.toLowerCase() && !p.done ? p : null; };
 
-  async function render() {
+  function syncAfterRun() {
+    const after = !!result && !run && !ui.classList.contains('mini');
+    if (!after) panelHidden = false;
+    ui.classList.toggle('after-run', after); ui.classList.toggle('panel-hidden', after && panelHidden);
+  }
+  async function render() { try { await renderMain(); } finally { syncAfterRun(); } }
+  async function renderMain() {
     const btns = $('dwbtns'), acct = $('dwacct'); if (!btns) return;
     renderPots(); renderClaim();
     if (!eth) { acct.innerHTML = ''; btns.innerHTML = isMobile ? '<small>No wallet found. Open this page in your wallet app\'s in-app browser (MetaMask, MyDoge…):</small><br><button id="dwmm">Open in MetaMask</button>' : '<small>No wallet found. Install MetaMask or MyDoge (or another EVM wallet), then reload.</small><br><button id="dwconnect">Retry</button>'; btns.innerHTML = CONNECT_BTNS.replace('Connect Wallet', 'Connect Wallet') + '<br>' + (isMobile ? '<button id="dwmm">Open in MetaMask</button>' : ''); if (inMyDoge) btns.innerHTML = connectBtns(); return; }
@@ -373,7 +379,7 @@ html,body{margin:0;height:100%;background:#1b1424;overflow:hidden;touch-action:n
     for (let i = 0; i < 4 && !run.session; i++) { try { const s = await post('/api/tournament/start', { player: account, entryId: run.entryId, txHash: run.txHash, ageConfirmed: true, termsVersion: TERMS_V }); if (s.ok) run.session = s; else { say('Entry not accepted: ' + esc(REASON[s.error] || s.error), true); if (s.error === 'entry_finished') { ls.set(PEND_KEY, null); run = null; return; } break; } } catch { apiReady = refreshApi(); await new Promise(r => setTimeout(r, 2000)); } }
     say('Paid ✔ — go, Sheriff!'); ui.className = 'mini'; await render(); window.SheriffGame && window.SheriffGame.startGame();
   }
-  let finishing = false, lastStats = null;
+  let finishing = false, lastStats = null, panelHidden = false;
   async function finishRun(stats) {
     if (!run || finishing) return; finishing = true; lastStats = stats;
     const r0 = run;
@@ -386,7 +392,9 @@ html,body{margin:0;height:100%;background:#1b1424;overflow:hidden;touch-action:n
       result = j.ok ? j : { error: j.error };
       if (j.ok || j.error === 'entry_finished' || j.error === 'round_closed') { ls.set(PEND_KEY, null); run = null; }
     } catch (e) { result = { error: 'unreachable' }; }
-    finishing = false; ui.className = ''; tab = r0.potType; await loadT(); render();
+    finishing = false; ui.className = ''; panelHidden = false;
+    const playedPot = +(result && result.potType != null ? result.potType : r0.potType); if (playedPot === 0 || playedPot === 1) tab = playedPot;
+    await loadT(); render();
     if (result && !result.error) say('Verified score: <b>' + result.score.toLocaleString() + '</b>' + (result.newBest ? ' — new personal best!' : ''));
   }
   async function sendTx(data, label) {
@@ -418,7 +426,9 @@ html,body{margin:0;height:100%;background:#1b1424;overflow:hidden;touch-action:n
     if (id === 'dwresume') { const p = pendingFor(); if (p) return pay(Object.assign({}, p)); return; }
     if (id === 'dwquit') { if (confirm('Quit this run? Your score so far will be submitted.')) { const s = window.SheriffGame && window.SheriffGame.snapshot ? window.SheriffGame.snapshot() : { balls: 0, time: 0, hits: 0 }; window.SheriffGame && window.SheriffGame.stop(); ui.className = ''; finishRun({ orbs: s.balls, hits: Math.min(s.hits || 0, 2), time: s.time || 0, quit: true }); } return; }
     if (id === 'dwshow') { ui.className = ''; return; }
-    if (id === 'dwresclose') { result = null; render(); return; }
+    if (id === 'dwresclose') { result = null; panelHidden = false; render(); return; }
+    if (id === 'dwhidepanel') { panelHidden = true; syncAfterRun(); return; }
+    if (id === 'dwshowpanel') { panelHidden = false; syncAfterRun(); return; }
     if (id === 'dwretryfinish') { if (lastStats) { run = run || ls.get(PEND_KEY); finishRun(lastStats); } return; }
     if (id === 'dwclaimbtn') return sendTx(window.ethers.Interface.from(['function claim()']).encodeFunctionData('claim', []), 'claim');
     if (t.classList.contains('dwrefund')) return sendTx(window.ethers.Interface.from(['function refundExpiredRound(uint8,uint64)']).encodeFunctionData('refundExpiredRound', [+t.dataset.pot, +t.dataset.round]), 'refund');
