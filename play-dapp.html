@@ -1167,4 +1167,183 @@ window.SheriffGame = Object.freeze({ get state() { return state; }, startGame() 
 })();
 
 </script>
+<!-- Sheriff Pixel: Report a Bug / Feedback (SP feedback widget). Reports are only logged on the server for the creator to review; nothing is applied automatically. -->
+<style>
+#spFbBtn{position:fixed;z-index:27;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));font:bold 11px "Courier New",monospace;background:rgba(27,20,36,.78);color:#ffe29a;border:2px solid #5a5068;border-radius:999px;padding:4px 9px;cursor:pointer;opacity:.8}
+#spFbBtn:hover,#spFbBtn:focus-visible{opacity:1;border-color:#ffd23f;outline:none}
+#touch.on ~ #spFbBtn{bottom:auto;top:max(8px,env(safe-area-inset-top))}
+#dw.mini ~ #spFbBtn{top:max(56px,env(safe-area-inset-top));bottom:auto}
+#dwc #dwfoot button.spFbLink{background:none;border:0;color:#ffe29a;text-decoration:underline;padding:0;margin:0;font:12px "Courier New",monospace;cursor:pointer}
+#spFbBack{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(13,8,22,.62);padding:12px;box-sizing:border-box;touch-action:auto}
+#spFbBack.on{display:flex}
+#spFbBox{width:min(440px,96vw);max-height:92vh;overflow:auto;box-sizing:border-box;background:rgba(27,20,36,.98);border:3px solid #ffd23f;border-radius:12px;padding:14px 16px;font:14px "Courier New",monospace;color:#fff;text-align:left;box-shadow:0 0 0 2px #1b1424,6px 6px 0 #0008;-webkit-user-select:text;user-select:text}
+#spFbBox h2{margin:0 0 8px;color:#ffe29a;font-size:18px;text-align:center;text-shadow:2px 2px 0 #7d1f30}
+#spFbBox .spFbLbl{display:block;margin:8px 0 3px;color:#ff9ec7;font-weight:bold;font-size:12px}
+#spFbCats{display:flex;gap:6px;flex-wrap:wrap}
+#spFbCats button{flex:1 1 auto;font:bold 12px "Courier New",monospace;background:#2a1a22;color:#fff;border:2px solid #5a5068;border-radius:6px;padding:6px 8px;cursor:pointer}
+#spFbCats button.on{border-color:#ffd23f;background:#3a2a4a;color:#ffe29a;box-shadow:0 0 0 1px #ffd23f inset}
+#spFbBox textarea,#spFbBox input{width:100%;box-sizing:border-box;font:13px "Courier New",monospace;background:#120c1a;color:#fff;border:2px solid #5a5068;border-radius:6px;padding:7px;-webkit-user-select:text;user-select:text;touch-action:auto}
+#spFbBox textarea{min-height:110px;resize:vertical}
+#spFbBox textarea:focus,#spFbBox input:focus{outline:none;border-color:#ff7fae}
+#spFbCount{text-align:right;font-size:11px;color:#a8d4ff;margin-top:2px}
+#spFbNote{margin:8px 0 4px;font-size:12px;color:#a8d4ff;text-align:center}
+#spFbMsg{min-height:1.2em;font-size:12px;text-align:center;margin:4px 0;color:#7dff9a}
+#spFbMsg.err{color:#ff9e9e}
+#spFbActions{display:flex;gap:8px;justify-content:center;margin-top:6px}
+#spFbActions button{font:bold 14px "Courier New",monospace;border:2px solid #fff;border-radius:8px;padding:7px 14px;cursor:pointer}
+#spFbSend{background:#ff7fae;color:#1b1424}
+#spFbSend:disabled{opacity:.5;cursor:default}
+#spFbClose{background:#2a1a22;color:#ffe29a;border-color:#5a5068 !important}
+</style>
+<button type="button" id="spFbBtn" title="Report a bug or send feedback" aria-haspopup="dialog">🐛 Report Bug / Feedback</button>
+<div id="spFbBack" role="dialog" aria-modal="true" aria-labelledby="spFbTitle">
+ <div id="spFbBox">
+  <h2 id="spFbTitle">🐛 Report a Bug / Feedback</h2>
+  <div id="spFbForm">
+   <span class="spFbLbl">What kind of feedback?</span>
+   <div id="spFbCats" role="radiogroup" aria-label="Feedback category">
+    <button type="button" data-cat="bug" class="on" role="radio" aria-checked="true">🐞 Bug</button>
+    <button type="button" data-cat="suggestion" role="radio" aria-checked="false">💡 Feature Suggestion</button>
+    <button type="button" data-cat="other" role="radio" aria-checked="false">💬 Other</button>
+   </div>
+   <label class="spFbLbl" for="spFbText">Describe the bug or the change you'd like</label>
+   <textarea id="spFbText" maxlength="1500" placeholder="Tell us what happened, or what you'd like to see changed..."></textarea>
+   <div id="spFbCount">0 / 1500</div>
+   <label class="spFbLbl" for="spFbContact">X handle or contact (optional, if you want a follow-up)</label>
+   <input id="spFbContact" type="text" maxlength="120" placeholder="@yourhandle or email" autocomplete="off">
+   <div id="spFbNote">Your feedback is logged for Sheriff Pixel's creator to review.</div>
+  </div>
+  <div id="spFbMsg" role="status" aria-live="polite"></div>
+  <div id="spFbActions"><button type="button" id="spFbSend">Send report</button><button type="button" id="spFbClose">Close</button></div>
+ </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var PAGE = /play-dapp/i.test(location.pathname) ? 'play-dapp' : 'free';
+  var $ = function (id) { return document.getElementById(id); };
+  var back = $('spFbBack'), btn = $('spFbBtn'), text = $('spFbText'), contact = $('spFbContact'), msg = $('spFbMsg'), send = $('spFbSend'), count = $('spFbCount'), form = $('spFbForm');
+  var cat = 'bug', pausedByUs = false, lastFocus = null, sending = false;
+  var q = new URLSearchParams(location.search);
+  var API = (q.get('rewards') || window.REWARDS_API || '').replace(/\/$/, '');
+  var SOURCES = (window.REWARDS_API_SOURCES || ['https://raw.githubusercontent.com/REICs550/sheriff-pixel/rewards-api/rewards-api.json', 'rewards-api.json']);
+  function getJson(u) { return fetch(u + (u.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now() + Math.random().toString(36).slice(2, 6), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+  function resolveApi() {
+    if (window.SheriffRewards && window.SheriffRewards.api) return Promise.resolve(window.SheriffRewards.api);
+    if (q.get('rewards')) return Promise.resolve(API);
+    return Promise.all(SOURCES.map(getJson)).then(function (list) {
+      var best = list.filter(function (j) { return j && /^https:\/\//.test(j.api); }).sort(function (a, b) { return String(b.updated || '').localeCompare(String(a.updated || '')); })[0];
+      if (best) API = best.api.replace(/\/$/, '');
+      return API;
+    });
+  }
+  function setCat(c) { cat = c; Array.prototype.forEach.call($('spFbCats').children, function (b) { var on = b.dataset.cat === c; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }); }
+  $('spFbCats').addEventListener('click', function (e) { var b = e.target.closest('button[data-cat]'); if (b) setCat(b.dataset.cat); });
+  function updCount() { count.textContent = text.value.length + ' / 1500'; }
+  text.addEventListener('input', updCount);
+  function say(t, err) { msg.textContent = t || ''; msg.className = err ? 'err' : ''; }
+  var pauseEl = $('pause');
+  function isOpen() { return back.classList.contains('on'); }
+  function open() {
+    if (isOpen()) return;
+    lastFocus = document.activeElement;
+    var st = window.SheriffGame && window.SheriffGame.state;
+    pausedByUs = false;
+    if ((st === 'play' || st === 'showdown') && pauseEl && !pauseEl.classList.contains('on')) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP', bubbles: true }));
+      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyP', bubbles: true }));
+      pausedByUs = true; // the game applies the pause on its next frame
+    }
+    if (form.style.display === 'none') reset();
+    back.classList.add('on');
+    if (form.style.display !== 'none') setTimeout(function () { try { text.focus({ preventScroll: true }); } catch (e) { text.focus(); } }, 30);
+    else setTimeout(function () { $('spFbClose').focus(); }, 30);
+  }
+  function close() {
+    if (!isOpen()) return;
+    back.classList.remove('on');
+    if (pausedByUs && pauseEl && pauseEl.classList.contains('on')) { var rb = $('resume'); if (rb) rb.click(); } // resume only if we paused it
+    pausedByUs = false;
+    if (lastFocus && lastFocus.focus && lastFocus !== document.body) { try { lastFocus.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  function reset() { form.style.display = ''; send.style.display = ''; text.value = ''; contact.value = ''; setCat('bug'); updCount(); say(''); }
+  btn.addEventListener('click', function (e) { e.preventDefault(); open(); });
+  $('spFbClose').addEventListener('click', close);
+  back.addEventListener('click', function (e) { if (e.target === back) close(); });
+  // Keep typing inside the popup from reaching the game controls (M mute, Space/arrows jump/move, Enter start, Esc/P pause).
+  ['keydown', 'keyup', 'keypress'].forEach(function (ev) {
+    back.addEventListener(ev, function (e) {
+      e.stopPropagation();
+      if (ev === 'keydown' && e.key === 'Escape') { e.preventDefault(); close(); }
+      if (ev === 'keydown' && e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target === text) { e.preventDefault(); submit(); }
+    });
+  });
+  // Document-level capture guard: while the popup is open, no key reaches the game, and Escape always closes it (even if focus left the fields).
+  ['keydown', 'keyup', 'keypress'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) {
+      if (!isOpen() || back.contains(e.target)) return;
+      e.stopPropagation();
+      if (ev === 'keydown' && e.key === 'Escape') { e.preventDefault(); close(); }
+    }, true);
+  });
+  ['pointerdown', 'touchstart', 'mousedown'].forEach(function (ev) { back.addEventListener(ev, function (e) { e.stopPropagation(); }); btn.addEventListener(ev, function (e) { e.stopPropagation(); }); });
+
+  function clientInfo() {
+    var info = { viewport: innerWidth + 'x' + innerHeight, touch: !!($('touch') && $('touch').classList.contains('on')) };
+    try { if (window.SheriffMusic && window.SheriffMusic.current) { var t = window.SheriffMusic.current; info.track = '#' + t.num + ' ' + t.name; } } catch (e) {}
+    try { if (window.SheriffGame) info.gameState = String(window.SheriffGame.state); } catch (e) {}
+    try {
+      var R = window.SheriffRewards;
+      if (R) {
+        var run = R.run; var d = R.difficulty;
+        if (run && run.potType != null) info.pot = run.potType === 1 ? 'weekly' : 'daily';
+        else { var sel = document.querySelector('#dw .opt.sel[data-pot], #dw [data-pot].sel'); if (sel) info.pot = sel.dataset.pot === '1' ? 'weekly' : 'daily'; }
+        if (d && d.name) info.difficulty = String(d.name);
+      }
+    } catch (e) {}
+    info.ua = String(navigator.userAgent || '').slice(0, 120);
+    return info;
+  }
+  function submit() {
+    if (sending) return;
+    var m = text.value.trim();
+    if (m.length < 5) { say('Please write at least 5 characters.', true); text.focus(); return; }
+    if (m.length > 1500) { say('Please keep it under 1,500 characters.', true); return; }
+    var body = { category: cat, message: m, page: PAGE, clientInfo: clientInfo() };
+    var c = contact.value.trim(); if (c) body.contact = c.slice(0, 120);
+    try { var w = window.SheriffRewards && window.SheriffRewards.account; if (w && /^0x[0-9a-fA-F]{40}$/.test(w)) body.wallet = w; } catch (e) {}
+    sending = true; send.disabled = true; say('Sending...');
+    var offline = 'The feedback server is offline right now. Please try again in a minute.';
+    resolveApi().then(function (api) {
+      if (!api) throw new Error('offline');
+      return fetch(api.replace(/\/$/, '') + '/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json', 'X-Pinggy-No-Screen': '1' }, body: JSON.stringify(body) });
+    }).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (j) { return { s: r.status, j: j }; });
+    }).then(function (res) {
+      var j = res.j || {};
+      if (res.s === 200 && j.ok) {
+        form.style.display = 'none'; send.style.display = 'none';
+        say('Thanks! Your report was logged for the dev team to review. Report ID: ' + j.id);
+      } else if (res.s === 429) say('Too many reports from this connection. Please try again later.', true);
+      else if (res.s === 400) say(({ message_too_short: 'Please write at least 5 characters.', message_too_long: 'Please keep it under 1,500 characters.' })[j.error] || 'That report could not be sent. Please check it and try again.', true);
+      else say(offline, true);
+    }).catch(function () { say(offline, true); }).then(function () { sending = false; send.disabled = false; });
+  }
+  send.addEventListener('click', submit);
+
+  // Pay-to-play lobby footer link (re-added if the lobby ever re-renders its footer).
+  function ensureFootLink() {
+    var foot = $('dwfoot'); if (!foot || $('dwfbreport')) return;
+    var small = foot.querySelector('small') || foot;
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'dwfbreport'; b.className = 'spFbLink'; b.textContent = '🐛 Report Bug / Feedback';
+    b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); open(); });
+    var free = small.querySelector('a[href="https://reics550.github.io/sheriff-pixel/"]');
+    if (free) { small.insertBefore(document.createTextNode(' · '), free); small.insertBefore(b, free); }
+    else { small.appendChild(document.createTextNode(' · ')); small.appendChild(b); }
+  }
+  ensureFootLink();
+  if (window.MutationObserver) new MutationObserver(ensureFootLink).observe(document.body, { childList: true, subtree: true });
+  window.SheriffFeedback = { open: open, close: close, reset: reset, isOpen: isOpen };
+})();
+</script>
 </body></html>
