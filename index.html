@@ -209,12 +209,30 @@ const hit = a => { const v = pressed[a]; pressed[a] = false; return !!v; };
 const touchEl = document.getElementById('touch');
 const isTouch = ('ontouchstart' in window) || matchMedia('(pointer:coarse)').matches || /[?&]touch=1/.test(location.search);
 if (isTouch) touchEl.classList.add('on');
+const tbHeld = []; // touch buttons currently held: { b, a, pid, tid } (release safety net below)
+const tbHas = (list, id) => { for (let i = 0; list && i < list.length; i++) if (list[i].identifier === id) return true; return false; };
+const tbRelease = h => { const i = tbHeld.indexOf(h); if (i >= 0) tbHeld.splice(i, 1); h.b.classList.remove('down'); release(h.a); release('start'); };
 document.querySelectorAll('.tb').forEach(b => {
   const a = b.dataset.a;
-  const dn = e => { e.preventDefault(); b.classList.add('down'); press(a); if (a !== 'pause') press('start'); try { b.setPointerCapture(e.pointerId); } catch (_) {} };
-  const up = e => { e.preventDefault(); b.classList.remove('down'); release(a); release('start'); };
+  const dn = e => { e.preventDefault(); b.classList.add('down'); press(a); if (a !== 'pause') press('start'); try { b.setPointerCapture(e.pointerId); } catch (_) {} tbHeld.push({ b, a, pid: e.pointerId, tid: null }); };
+  const up = e => { e.preventDefault(); const mine = tbHeld.filter(h => h.b === b && (h.pid === e.pointerId || tbHeld.filter(q => q.b === b).length === 1)); if (mine.length) mine.forEach(tbRelease); else if (!tbHeld.some(h => h.b === b)) { b.classList.remove('down'); release(a); release('start'); } };
   b.addEventListener('pointerdown', dn); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up); b.addEventListener('contextmenu', e => e.preventDefault());
+  b.addEventListener('touchstart', e => { const h = tbHeld.filter(q => q.b === b && q.tid === null).pop(); if (h && e.changedTouches.length) h.tid = e.changedTouches[0].identifier; }, { passive: true });
 });
+// Safety net: if a button's pointerup/pointercancel never arrives (finger lifted off the button when capture
+// failed, touch interrupted by the system), release it from window-level pointer/touch end events.
+const tbPointerEnd = e => { tbHeld.filter(h => h.pid === e.pointerId).forEach(tbRelease); };
+addEventListener('pointerup', tbPointerEnd, true); addEventListener('pointercancel', tbPointerEnd, true);
+const tbTouchStart = e => {
+  // a new touch whose id matches a held button, or a held button whose touch is no longer on screen: its release was missed
+  tbHeld.slice().forEach(h => { if (h.tid !== null && (tbHas(e.changedTouches, h.tid) || !tbHas(e.touches, h.tid))) tbRelease(h); });
+};
+const tbTouchEnd = e => {
+  tbHeld.slice().forEach(h => { if (h.tid !== null && (tbHas(e.changedTouches, h.tid) || !tbHas(e.touches, h.tid))) tbRelease(h); });
+};
+addEventListener('touchstart', tbTouchStart, { capture: true, passive: true });
+addEventListener('touchend', tbTouchEnd, { capture: true, passive: true });
+addEventListener('touchcancel', tbTouchEnd, { capture: true, passive: true });
 cv.addEventListener('pointerdown', e => { unlock(); if (state === 'title' || state === 'end' || state === 'over') pressed.start = true; });
 const pauseEl = document.getElementById('pause');
 document.getElementById('resume').onclick = () => setPaused(false);
@@ -1014,7 +1032,7 @@ body:has(#tnet) #touch.on ~ #spSetBtn{top:73px;bottom:auto;right:auto;left:calc(
   var knob = $('spJoyKnob');
 
   function key(code, down) { window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code: code, bubbles: true, cancelable: true })); }
-  var joyDir = 0, joyPtr = null, joyStartX = 0;
+  var joyDir = 0, joyPtr = null, joyTouchId = null, joyStartX = 0, joyPtrCand = null, joyPtrCandT = 0;
   function setDir(d) {
     if (d === joyDir) return;
     if (joyDir < 0) key('ArrowLeft', false);
@@ -1025,36 +1043,109 @@ body:has(#tnet) #touch.on ~ #spSetBtn{top:73px;bottom:auto;right:auto;left:calc(
     joy.classList.toggle('dir-left', d < 0); joy.classList.toggle('dir-right', d > 0);
   }
   function knobAt(dx) { knob.style.transform = 'translate(' + dx + 'px,0)'; }
-  function joyRelease(e) {
-    if (joyPtr === null || (e && e.pointerId !== joyPtr)) return;
-    var id = joyPtr; joyPtr = null;
-    try { if (joy.hasPointerCapture && joy.hasPointerCapture(id)) joy.releasePointerCapture(id); } catch (x) {}
+  function joyHeld() { return joyPtr !== null || joyTouchId !== null; }
+  // Always recenters: also clears a direction left behind if the ids were already cleared.
+  function joyReset() {
+    var id = joyPtr; joyPtr = null; joyTouchId = null; joyPtrCand = null;
+    if (id !== null) { try { if (joy.hasPointerCapture && joy.hasPointerCapture(id)) joy.releasePointerCapture(id); } catch (x) {} }
     setDir(0); knobAt(0); joy.classList.remove('active');
   }
-  function joyMove(e) {
-    if (e.pointerId !== joyPtr) return;
+  function joyRelease(e) {
+    // Event-driven release: only for the pointer that drives the stick (blur/settings/mode calls pass no pointer event).
+    if (e && typeof e.pointerId === 'number' && e.type && e.type.indexOf('pointer') === 0) {
+      if (joyPtr === null || e.pointerId !== joyPtr) return;
+    }
+    if (!joyHeld() && joyDir === 0) { joy.classList.remove('active'); return; }
+    joyReset();
+  }
+  function joyAt(clientX) {
     var R = joy.clientWidth / 2, max = R - knob.offsetWidth / 2 + 6;
-    var dx = e.clientX - joyStartX;
+    var dx = clientX - joyStartX;
     dx = Math.max(-max, Math.min(max, dx));
     knobAt(dx);
     var dz = Math.max(10, R * 0.2); // comfortable deadzone around the center
     setDir(dx <= -dz ? -1 : dx >= dz ? 1 : 0);
   }
+  function joyMove(e) {
+    if (e.pointerId !== joyPtr) return;
+    joyAt(e.clientX);
+  }
+  function joyBegin(clientX) {
+    var r = joy.getBoundingClientRect(); joyStartX = r.left + r.width / 2;
+    joy.classList.add('active');
+    joyAt(clientX);
+  }
+  function hasTouchId(list, id) {
+    if (!list || id === null) return false;
+    for (var i = 0; i < list.length; i++) if (list[i].identifier === id) return true;
+    return false;
+  }
+  function findTouch(list, id) {
+    for (var i = 0; list && i < list.length; i++) if (list[i].identifier === id) return list[i];
+    return null;
+  }
   joy.addEventListener('pointerdown', function (e) {
     e.preventDefault(); e.stopPropagation();
-    if (joyPtr !== null) return; // one thumb drives the stick; other fingers use the action buttons
+    if (joyPtr !== null && e.pointerId !== joyPtr) {
+      // Another pointer while one drives the stick. Normally a second finger (ignore), but if the
+      // first finger's release was lost, the touch check below hands the stick to this new finger.
+      joyPtrCand = e.pointerId; joyPtrCandT = Date.now();
+      return;
+    }
+    if (joyPtr !== null) joyReset(); // same pointer id pressed again: its earlier release was lost
+    else if (joyTouchId !== null && e.pointerType !== 'touch') joyReset();
     joyPtr = e.pointerId;
-    var r = joy.getBoundingClientRect(); joyStartX = r.left + r.width / 2;
     try { joy.setPointerCapture(e.pointerId); } catch (x) {}
-    joy.classList.add('active');
-    joyMove(e);
+    joyBegin(e.clientX);
   });
   joy.addEventListener('pointermove', function (e) { if (e.pointerId === joyPtr) { e.preventDefault(); joyMove(e); } });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) { joy.addEventListener(ev, joyRelease); });
   joy.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   window.addEventListener('pointerup', joyRelease, true); window.addEventListener('pointercancel', joyRelease, true);
-  window.addEventListener('blur', function () { joyRelease(); });
-  document.addEventListener('visibilitychange', function () { if (document.hidden) joyRelease(); });
+
+  // Touch-event safety net (window, capture): catches releases the pointer events miss, e.g. a finger
+  // lifted after sliding off the pad / to the screen edge, or an interrupted touch on iOS Safari.
+  function joyTouchStart(e) {
+    var ct = e.changedTouches, onPad = !!(e.target && joy.contains(e.target));
+    if (joyTouchId !== null) {
+      var still = hasTouchId(e.touches, joyTouchId), again = hasTouchId(ct, joyTouchId);
+      if (still && !again) {
+        // our finger is still down: a second finger on the pad is ignored, one elsewhere is an action button
+        return;
+      }
+      joyReset(); // our finger is gone (missed release), or its id was reused by this new touch
+    } else if (joyPtr !== null && onPad && ct.length === 1 && e.touches.length === 1) {
+      joyReset(); // pointer-driven stick, but this is the only finger on the screen: old release was lost
+    }
+    if (!onPad || joyHeld() || !ct.length) return;
+    var t = ct[0];
+    joyTouchId = t.identifier;
+    if (joyPtr === null && joyPtrCand !== null && Date.now() - joyPtrCandT < 1500) joyPtr = joyPtrCand;
+    joyPtrCand = null;
+    joyBegin(t.clientX);
+  }
+  function joyTouchCheck(e) {
+    if (joyTouchId === null) return;
+    var ended = (e.type === 'touchend' || e.type === 'touchcancel') && hasTouchId(e.changedTouches, joyTouchId);
+    if (ended || !hasTouchId(e.touches, joyTouchId)) { joyReset(); return; }
+    if (e.type === 'touchmove' && joyPtr === null) {
+      var t = findTouch(e.touches, joyTouchId);
+      if (t) joyAt(t.clientX);
+    }
+  }
+  window.addEventListener('touchstart', joyTouchStart, true);
+  ['touchmove', 'touchend', 'touchcancel'].forEach(function (ev) { window.addEventListener(ev, joyTouchCheck, true); });
+function joyForceRelease() { joyReset(); }
+  window.addEventListener('blur', joyForceRelease);
+  window.addEventListener('pagehide', joyForceRelease);
+  window.addEventListener('orientationchange', joyForceRelease);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) joyForceRelease(); });
+  if (touch && window.MutationObserver) {
+    // joystick hidden (left touch mode / switched back to buttons) while held -> release
+    new MutationObserver(function () {
+      if (joyHeld() && (!touch.classList.contains('on') || !touch.classList.contains('joy'))) joyForceRelease();
+    }).observe(touch, { attributes: true, attributeFilter: ['class'] });
+  }
 
   function applyMode() {
     if (touch) touch.classList.toggle('joy', mode === 'joystick');
