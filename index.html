@@ -784,6 +784,7 @@ body:has(#tnet) #touch.on ~ #dw.mini ~ #spFbBtn{top:auto;bottom:max(8px,env(safe
 #spFbBack{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(13,8,22,.62);padding:12px;box-sizing:border-box;touch-action:auto}
 #spFbBack.on{display:flex}
 #spFbBox{width:min(440px,96vw);max-height:92vh;overflow:auto;box-sizing:border-box;background:rgba(27,20,36,.98);border:3px solid #ffd23f;border-radius:12px;padding:14px 16px;font:14px "Courier New",monospace;color:#fff;text-align:left;box-shadow:0 0 0 2px #1b1424,6px 6px 0 #0008;-webkit-user-select:text;user-select:text}
+#spFbBounty{margin:0 0 8px;padding:7px 8px;border:2px dashed #ffd23f;border-radius:8px;background:#4a2c14;color:#ffe29a;text-align:center;font-weight:bold;font-size:12px;line-height:1.35;box-shadow:inset 0 0 0 1px #7a4a22}
 #spFbBox h2{margin:0 0 8px;color:#ffe29a;font-size:18px;text-align:center;text-shadow:2px 2px 0 #7d1f30}
 #spFbBox .spFbLbl{display:block;margin:8px 0 3px;color:#ff9ec7;font-weight:bold;font-size:12px}
 #spFbCats{display:flex;gap:6px;flex-wrap:wrap}
@@ -801,11 +802,14 @@ body:has(#tnet) #touch.on ~ #dw.mini ~ #spFbBtn{top:auto;bottom:max(8px,env(safe
 #spFbSend{background:#ff7fae;color:#1b1424}
 #spFbSend:disabled{opacity:.5;cursor:default}
 #spFbClose{background:#2a1a22;color:#ffe29a;border-color:#5a5068 !important}
+@media (max-height:560px){#spFbBox{padding:8px 10px}#spFbBox h2{font-size:16px;margin-bottom:4px}#spFbBox textarea{min-height:56px}#spFbBounty{padding:5px 6px;margin-bottom:4px;font-size:11px}#spFbBox .spFbLbl{margin:5px 0 2px}}
+@media (orientation:landscape) and (max-height:500px){#spFbBox{padding:6px 10px}#spFbBox h2{font-size:15px;margin:0 0 3px}#spFbBox textarea{min-height:28px;height:36px}#spFbBounty{padding:4px 6px;margin-bottom:3px;font-size:11px}#spFbBox .spFbLbl{margin:3px 0 1px;font-size:11px}#spFbNote{margin:2px 0 1px;font-size:11px}#spFbActions{margin-top:3px}#spFbActions button{padding:5px 12px}}
 </style>
 <button type="button" id="spFbBtn" title="Report a bug or send feedback" aria-haspopup="dialog">🐛 Report Bug / Feedback</button>
 <div id="spFbBack" role="dialog" aria-modal="true" aria-labelledby="spFbTitle">
  <div id="spFbBox">
   <h2 id="spFbTitle">🐛 Report a Bug / Feedback</h2>
+   <div id="spFbBounty" role="note">🏆 Bug Bounty: Earn test DOGE if your bug fix gets approved!</div>
   <div id="spFbForm">
    <span class="spFbLbl">What kind of feedback?</span>
    <div id="spFbCats" role="radiogroup" aria-label="Feedback category">
@@ -818,6 +822,8 @@ body:has(#tnet) #touch.on ~ #dw.mini ~ #spFbBtn{top:auto;bottom:max(8px,env(safe
    <div id="spFbCount">0 / 1500</div>
    <label class="spFbLbl" for="spFbContact">X handle or contact (optional, if you want a follow-up)</label>
    <input id="spFbContact" type="text" maxlength="120" placeholder="@yourhandle or email" autocomplete="off">
+    <label class="spFbLbl" for="spFbWallet">DogeOS Wallet (optional — for bug bounty)</label>
+    <input id="spFbWallet" type="text" maxlength="42" placeholder="0x... (optional)" autocomplete="off" spellcheck="false" autocapitalize="off">
    <div id="spFbNote">Your feedback is logged for Sheriff Pixel's creator to review.</div>
   </div>
   <div id="spFbMsg" role="status" aria-live="polite"></div>
@@ -829,7 +835,7 @@ body:has(#tnet) #touch.on ~ #dw.mini ~ #spFbBtn{top:auto;bottom:max(8px,env(safe
   'use strict';
   var PAGE = /play-dapp/i.test(location.pathname) ? 'play-dapp' : 'free';
   var $ = function (id) { return document.getElementById(id); };
-  var back = $('spFbBack'), btn = $('spFbBtn'), text = $('spFbText'), contact = $('spFbContact'), msg = $('spFbMsg'), send = $('spFbSend'), count = $('spFbCount'), form = $('spFbForm');
+  var back = $('spFbBack'), btn = $('spFbBtn'), text = $('spFbText'), contact = $('spFbContact'), walletInput = $('spFbWallet'), msg = $('spFbMsg'), send = $('spFbSend'), count = $('spFbCount'), form = $('spFbForm');
   var cat = 'bug', pausedByUs = false, lastFocus = null, sending = false;
   var q = new URLSearchParams(location.search);
   var API = (q.get('rewards') || window.REWARDS_API || '').replace(/\/$/, '');
@@ -873,7 +879,7 @@ body:has(#tnet) #touch.on ~ #dw.mini ~ #spFbBtn{top:auto;bottom:max(8px,env(safe
     pausedByUs = false;
     if (lastFocus && lastFocus.focus && lastFocus !== document.body) { try { lastFocus.focus({ preventScroll: true }); } catch (e) {} }
   }
-  function reset() { form.style.display = ''; send.style.display = ''; text.value = ''; contact.value = ''; setCat('bug'); updCount(); say(''); }
+  function reset() { form.style.display = ''; send.style.display = ''; text.value = ''; contact.value = ''; if (walletInput) walletInput.value = ''; setCat('bug'); updCount(); say(''); }
   btn.addEventListener('click', function (e) { e.preventDefault(); open(); });
   $('spFbClose').addEventListener('click', close);
   back.addEventListener('click', function (e) { if (e.target === back) close(); });
@@ -918,7 +924,11 @@ body:has(#tnet) #touch.on ~ #dw.mini ~ #spFbBtn{top:auto;bottom:max(8px,env(safe
     if (m.length > 1500) { say('Please keep it under 1,500 characters.', true); return; }
     var body = { category: cat, message: m, page: PAGE, clientInfo: clientInfo() };
     var c = contact.value.trim(); if (c) body.contact = c.slice(0, 120);
-    try { var w = window.SheriffRewards && window.SheriffRewards.account; if (w && /^0x[0-9a-fA-F]{40}$/.test(w)) body.wallet = w; } catch (e) {}
+    var w = walletInput ? walletInput.value.trim() : '';
+    if (w) {
+      if (!/^0x[0-9a-fA-F]{40}$/.test(w)) { say('Invalid wallet address (expected 0x...).', true); try { walletInput.focus(); } catch (e) {} return; }
+      body.wallet = w;
+    }
     sending = true; send.disabled = true; say('Sending...');
     var offline = 'The feedback server is offline right now. Please try again in a minute.';
     resolveApi().then(function (api) {
@@ -932,7 +942,7 @@ body:has(#tnet) #touch.on ~ #dw.mini ~ #spFbBtn{top:auto;bottom:max(8px,env(safe
         form.style.display = 'none'; send.style.display = 'none';
         say('Thanks! Your report was logged for the dev team to review. Report ID: ' + j.id);
       } else if (res.s === 429) say('Too many reports from this connection. Please try again later.', true);
-      else if (res.s === 400) say(({ message_too_short: 'Please write at least 5 characters.', message_too_long: 'Please keep it under 1,500 characters.' })[j.error] || 'That report could not be sent. Please check it and try again.', true);
+      else if (res.s === 400) say(({ message_too_short: 'Please write at least 5 characters.', message_too_long: 'Please keep it under 1,500 characters.', invalid_wallet: 'Invalid wallet address (expected 0x...).' })[j.error] || j.message || 'That report could not be sent. Please check it and try again.', true);
       else say(offline, true);
     }).catch(function () { say(offline, true); }).then(function () { sending = false; send.disabled = false; });
   }
